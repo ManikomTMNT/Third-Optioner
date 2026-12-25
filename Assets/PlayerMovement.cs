@@ -4,20 +4,34 @@ using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    float speed = 6f;
-    float jmp = 6f;
-    float grav = 2f;
+    float speed = 13f;
+    float jmp = 24f;
+    float grav = 4f;
 
     Rigidbody rb;
     Vector3 mvmt;
 
     PlayerGrounder grounder;
 
+    GameObject thirdOptionsWorld;
+    GameObject normalWorld;
+
+    public bool isThirdOptions;
+
+    [SerializeField] private Material normalSkybox;
+    [SerializeField] private Material thirdOptionSkybox;
+
     // Start is called before the first frame update
     void Start()
     {
         rb = GetComponent<Rigidbody>();
         grounder = transform.Find("Grounder").GetComponent<PlayerGrounder>();
+
+        thirdOptionsWorld = GameObject.Find("/ThirdOptionsWorld");
+        normalWorld = GameObject.Find("/NormalWorld");
+
+        thirdOptionsWorld.SetActive(false);
+        isThirdOptions = false;
     }
 
     // Update is called once per frame
@@ -39,6 +53,20 @@ public class PlayerMovement : MonoBehaviour
         if (grounder.groundt && Input.GetButton("Jump")) {
             rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
             rb.AddForce(Vector3.up * jmp, ForceMode.Impulse);
+        }
+
+        if (Input.GetButtonDown("ThirdOptionsTog")) {
+            isThirdOptions = !isThirdOptions;
+
+            if (isThirdOptions) {
+                normalWorld.SetActive(false);
+                thirdOptionsWorld.SetActive(true);
+            } else {
+                normalWorld.SetActive(true);
+                thirdOptionsWorld.SetActive(false);
+            }
+
+            RenderSettings.skybox = isThirdOptions ? thirdOptionSkybox : normalSkybox;
         }
     }
 
