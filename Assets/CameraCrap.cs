@@ -7,12 +7,12 @@ public class CameraCrap : MonoBehaviour
     float distance = 14f;
     float height = 1.5f;
 
-    float mouseSensitivity = 3f;
+    float mouseSensitivity = 5f;
 
-    float minVerticalAngle = -30f;
-    float maxVerticalAngle = 70f;
+    float minVerticalAngle = -20f;
+    float maxVerticalAngle = 80f;
 
-    float positionSmoothTime = 0.05f;
+    float positionSmoothTime = 0.1f;
 
     float yaw;
     float pitch = 15f;

@@ -4,24 +4,28 @@ using UnityEngine;
 
 public class PlayerGrounder : MonoBehaviour
 {
+    [SerializeField] LayerMask groundMask = 0;
     public bool groundt;
-    // Start is called before the first frame update
-    void Start()
-    {
 
+    BoxCollider box;
+
+    void Awake() {
+        box = GetComponent<BoxCollider>();
+        box.isTrigger = true;
     }
 
-    // Update is called once per frame
-    void Update()
-    {
+    private void FixedUpdate() {
+        Vector3 worldCenter = transform.TransformPoint(box.center);
+        Vector3 halfExtents = Vector3.Scale(box.size * 0.5f, transform.lossyScale);
 
-    }
+        Collider[] hits = Physics.OverlapBox(
+            worldCenter,
+            halfExtents,
+            transform.rotation,
+            groundMask,
+            QueryTriggerInteraction.Ignore
+        );
 
-    void OnTriggerEnter() {
-        groundt = true;
-    }
-
-    void OnTriggerExit() {
-        groundt = false;
+        groundt = hits.Length > 0;
     }
 }

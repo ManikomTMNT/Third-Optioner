@@ -6,7 +6,7 @@ public class PlayerMovement : MonoBehaviour
 {
     float speed = 13f;
     float jmp = 24f;
-    float grav = 4f;
+    float grav = 5f;
 
     Rigidbody rb;
     Vector3 mvmt;

@@ -134,7 +134,7 @@ GameObject:
   - component: {fileID: 146522424}
   - component: {fileID: 146522423}
   - component: {fileID: 146522422}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Ground (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -287,8 +287,8 @@ Light:
   serializedVersion: 10
   m_Type: 1
   m_Shape: 0
-  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 1, g: 0.8215601, b: 0.33490568, a: 1}
+  m_Intensity: 4
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -534,7 +534,7 @@ GameObject:
   - component: {fileID: 1236512719}
   - component: {fileID: 1236512718}
   - component: {fileID: 1236512717}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Ground (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -671,7 +671,7 @@ GameObject:
   - component: {fileID: 1917611059}
   - component: {fileID: 1917611058}
   - component: {fileID: 1917611057}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Ground
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -774,6 +774,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2090132762611770515, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
         type: 3}
+      propertyPath: m_Interpolate
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2090132762611770515, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
       propertyPath: m_CollisionDetection
       value: 2
       objectReference: {fileID: 0}
@@ -832,6 +837,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 8525257238270613372, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      propertyPath: groundMask.m_Bits
+      value: 8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -843,7 +853,7 @@ SceneRoots:
   m_Roots:
   - {fileID: 963194228}
   - {fileID: 705507995}
-  - {fileID: 1917611060}
   - {fileID: 6416011999443210421}
+  - {fileID: 1917611060}
   - {fileID: 595942325}
   - {fileID: 1715947254}
