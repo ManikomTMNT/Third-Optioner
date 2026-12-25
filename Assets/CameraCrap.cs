@@ -4,7 +4,7 @@ public class CameraCrap : MonoBehaviour
 {
     Transform target;
 
-    float distance = 14f;
+    float distance = 16f;
     float height = 1.5f;
 
     float mouseSensitivity = 5f;

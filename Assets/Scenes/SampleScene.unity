@@ -627,6 +627,33 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1236512715}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1599629290 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4058234068350487327, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+    type: 3}
+  m_PrefabInstance: {fileID: 6416011999443210421}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &1599629297
+Animator:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1599629290}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 3c6fd3b3413c1674380cd95ad3333652, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1715947253
 GameObject:
   m_ObjectHideFlags: 0
@@ -782,6 +809,12 @@ PrefabInstance:
       propertyPath: m_CollisionDetection
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 2785714941137144963, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 13400000, guid: 29e181723306e8a20ac7a2827949bc10,
+        type: 2}
     - target: {fileID: 3489543697198995009, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -837,6 +870,21 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 4111650170528278322, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      propertyPath: m_Size.x
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4111650170528278322, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      propertyPath: m_Size.z
+      value: 0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7875771800932462842, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.01062725
+      objectReference: {fileID: 0}
     - target: {fileID: 8525257238270613372, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
         type: 3}
       propertyPath: groundMask.m_Bits
@@ -845,7 +893,11 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4058234068350487327, guid: a270af98a8b2b0ca4a94a1a4d0e3c303,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1599629297}
   m_SourcePrefab: {fileID: 100100000, guid: a270af98a8b2b0ca4a94a1a4d0e3c303, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

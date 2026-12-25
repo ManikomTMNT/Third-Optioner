@@ -16,6 +16,8 @@ public class PlayerMovement : MonoBehaviour
     GameObject thirdOptionsWorld;
     GameObject normalWorld;
 
+    Animator anim;
+
     public bool isThirdOptions;
 
     [SerializeField] private Material normalSkybox;
@@ -26,6 +28,7 @@ public class PlayerMovement : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         grounder = transform.Find("Grounder").GetComponent<PlayerGrounder>();
+        anim = GetComponent<Animator>();
 
         thirdOptionsWorld = GameObject.Find("/ThirdOptionsWorld");
         normalWorld = GameObject.Find("/NormalWorld");
@@ -80,6 +83,7 @@ public class PlayerMovement : MonoBehaviour
         // rotato
 
         if (mvmt != Vector3.zero) {
+            anim.SetBool("walkg", true);
             Quaternion targetRotation = Quaternion.LookRotation(mvmt.normalized, Vector3.up);
             Quaternion nextRotation = Quaternion.RotateTowards(
                 rb.rotation,
@@ -87,6 +91,9 @@ public class PlayerMovement : MonoBehaviour
                 12f
             );
             rb.MoveRotation(nextRotation);
+        } else
+        {
+            anim.SetBool("walkg", false);
         }
 
     }
