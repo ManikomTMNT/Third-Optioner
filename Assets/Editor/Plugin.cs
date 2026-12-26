@@ -1,14 +1,18 @@
 #if (UNITY_EDITOR)
 
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
+using System.Net.Security;
+using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Networking;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.SceneManagement;
-using System.Threading.Tasks;
+using Debug = UnityEngine.Debug;
 
 namespace WakaTime {
   [InitializeOnLoad]
@@ -27,8 +31,16 @@ namespace WakaTime {
     private static bool _debug = true;
 
     private const string URL_PREFIX = "https://hackatime.hackclub.com/api/hackatime/v1/";
-    private const int HEARTBEAT_COOLDOWN = 5;
+    private const int HEARTBEAT_COOLDOWN = 90;
     private const float MIN_HEARTBEAT_INTERVAL_SECONDS = 5f;
+
+    private static readonly HttpClient _httpClient = new HttpClient(new HttpClientHandler {
+      ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
+        errors == SslPolicyErrors.None ||
+        message?.RequestUri?.Host == "hackatime.hackclub.com"
+    }) {
+      Timeout = TimeSpan.FromSeconds(10)
+    };
 
     private static HeartbeatResponse _lastHeartbeat;
     private static float _lastHeartbeatCompletedAt;
@@ -54,11 +66,11 @@ namespace WakaTime {
       }
 
       if (EditorPrefs.HasKey(API_KEY_PREF)) {
-        _apiKey = EditorPrefs.GetString(API_KEY_PREF);
+        _apiKey = EditorPrefs.GetString(API_KEY_PREF).Trim();
       }
 
       if (EditorPrefs.HasKey(API_URL_PREF)) {
-        _apiUrl = EditorPrefs.GetString(API_URL_PREF);
+        _apiUrl = EditorPrefs.GetString(API_URL_PREF).Trim();
       }
 
       if (_apiKey == string.Empty) {
@@ -164,42 +176,58 @@ namespace WakaTime {
       }
 
       var heartbeatJSON = JsonUtility.ToJson(heartbeat);
-
-      var request = UnityWebRequest.PostWwwForm(_apiUrl + "users/current/heartbeats?api_key=" + _apiKey, string.Empty);
-      request.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(heartbeatJSON));
-      request.SetRequestHeader("Content-Type", "application/json");
+      var baseUrl = _apiUrl.Trim().TrimEnd('/');
+      var url = $"{baseUrl}/users/current/heartbeats?api_key={Uri.EscapeDataString(_apiKey.Trim())}";
 
       _heartbeatRequestInFlight = true;
+      string responseText = string.Empty;
 
-      var op = request.SendWebRequest();
-      var tcs = new TaskCompletionSource<bool>();
-      op.completed += _ => tcs.TrySetResult(true);
-      await tcs.Task;
+      try {
+        using var content = new StringContent(heartbeatJSON, Encoding.UTF8, "application/json");
+        using var httpResponse = await _httpClient.PostAsync(url, content);
+        responseText = await httpResponse.Content.ReadAsStringAsync();
 
-      _lastHeartbeatCompletedAt = (float) DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds;
-      _heartbeatRequestInFlight = false;
+        if (!httpResponse.IsSuccessStatusCode) {
+          Debug.LogWarning(
+            $"<HackaTime> Failed: code={(int)httpResponse.StatusCode}, reason={httpResponse.ReasonPhrase}, body={responseText}");
+          return;
+        }
+      }
+      catch (Exception ex) {
+        var rootMsg = ex.InnerException?.InnerException?.Message ?? ex.InnerException?.Message ?? ex.Message;
+        if (rootMsg.Contains("UNITYTLS_INTERNAL_ERROR")) {
+          var curlResult = await SendWithCurlFallbackAsync(url, heartbeatJSON);
+          if (!curlResult.ok) {
+            Debug.LogWarning($"<HackaTime> Network is unreachable ({curlResult.output}). Consider disabling completely if you're working offline");
+            return;
+          }
+          responseText = curlResult.output;
+        } else {
+          Debug.LogWarning($"<HackaTime> SSL/Network error: {rootMsg}");
+          return;
+        }
+      }
+      finally {
+        _lastHeartbeatCompletedAt = (float) DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds;
+        _heartbeatRequestInFlight = false;
+      }
 
-      if (request.downloadHandler.text == string.Empty) {
-        Debug.LogWarning(
-          "<HackaTime> Network is unreachable. Consider disabling completely if you're working offline");
+      if (string.IsNullOrEmpty(responseText)) {
+        if (_debug) Debug.Log("<HackaTime> Sent heartbeat (empty response body)");
       } else {
         if (_debug)
-          Debug.Log("<HackaTime> Got response\n" + request.downloadHandler.text);
-        var response =
-          JsonUtility.FromJson<Response<HeartbeatResponse>>(
-            request.downloadHandler.text);
+          Debug.Log("<HackaTime> Got response\n" + responseText);
+        var response = JsonUtility.FromJson<Response<HeartbeatResponse>>(responseText);
 
-        if (response.error != null) {
+        if (!string.IsNullOrEmpty(response.error)) {
           if (response.error == "Duplicate") {
             if (_debug) Debug.LogWarning("<HackaTime> Duplicate heartbeat");
-          }
-          else {
+          } else {
             Debug.LogError(
               "<HackaTime> Failed to send heartbeat to HackaTime!\n" +
               response.error);
           }
-        }
-        else {
+        } else {
           if (_debug) Debug.Log("<HackaTime> Sent heartbeat!");
           _lastHeartbeat = response.data;
         }
@@ -213,6 +241,42 @@ namespace WakaTime {
         _pendingHeartbeatRequested = false;
         _pendingFromSave = false;
         SendHeartbeat(pf);
+      }
+    }
+
+    private static async Task<(bool ok, string output)> SendWithCurlFallbackAsync(string url, string jsonBody) {
+      try {
+        var psi = new ProcessStartInfo {
+          FileName = "curl",
+          RedirectStandardOutput = true,
+          RedirectStandardError = true,
+          UseShellExecute = false,
+          CreateNoWindow = true
+        };
+        psi.ArgumentList.Add("-sS");
+        psi.ArgumentList.Add("--max-time");
+        psi.ArgumentList.Add("10");
+        psi.ArgumentList.Add("-X");
+        psi.ArgumentList.Add("POST");
+        psi.ArgumentList.Add("-H");
+        psi.ArgumentList.Add("Content-Type: application/json");
+        psi.ArgumentList.Add("-d");
+        psi.ArgumentList.Add(jsonBody);
+        psi.ArgumentList.Add(url);
+
+        using var proc = Process.Start(psi);
+        if (proc == null) return (false, "Failed to start curl");
+
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+        var stderrTask = proc.StandardError.ReadToEndAsync();
+        await Task.Run(() => proc.WaitForExit(12000));
+
+        var stdout = await stdoutTask;
+        var stderr = await stderrTask;
+
+        return proc.ExitCode == 0 ? (true, stdout) : (false, string.IsNullOrWhiteSpace(stderr) ? stdout : stderr);
+      } catch (Exception ex) {
+        return (false, ex.Message);
       }
     }
 
