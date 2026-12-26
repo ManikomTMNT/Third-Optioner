@@ -5,6 +5,7 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     float speed = 13f;
+    float thirdOpSpeed = 16f;
     float jmp = 24f;
     float grav = 5f;
 
@@ -23,6 +24,8 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Material normalSkybox;
     [SerializeField] private Material thirdOptionSkybox;
 
+    private GameObject postproc;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -35,6 +38,9 @@ public class PlayerMovement : MonoBehaviour
 
         thirdOptionsWorld.SetActive(false);
         isThirdOptions = false;
+
+        postproc = GameObject.FindGameObjectWithTag("MainPP");
+        postproc.SetActive(false);
     }
 
     // Update is called once per frame
@@ -51,9 +57,9 @@ public class PlayerMovement : MonoBehaviour
         cameraForward.Normalize();
         cameraRight.Normalize();
 
-        mvmt = cameraForward * Input.GetAxis("Vertical") + cameraRight * Input.GetAxis("Horizontal");
+        mvmt = cameraForward * Input.GetAxisRaw("Vertical") + cameraRight * Input.GetAxisRaw("Horizontal");
 
-        if (grounder.groundt && Input.GetButton("Jump")) {
+        if (grounder.groundt && Input.GetButtonDown("Jump")) {
             rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
             rb.AddForce(Vector3.up * jmp, ForceMode.Impulse);
         }
@@ -64,9 +70,11 @@ public class PlayerMovement : MonoBehaviour
             if (isThirdOptions) {
                 normalWorld.SetActive(false);
                 thirdOptionsWorld.SetActive(true);
+                postproc.SetActive(true);
             } else {
                 normalWorld.SetActive(true);
                 thirdOptionsWorld.SetActive(false);
+                postproc.SetActive(false);
             }
 
             RenderSettings.skybox = isThirdOptions ? thirdOptionSkybox : normalSkybox;
@@ -74,7 +82,12 @@ public class PlayerMovement : MonoBehaviour
     }
 
     void FixedUpdate() {
-        Vector3 targ = mvmt * speed;
+        Vector3 targ;
+        if (isThirdOptions) {
+            targ = mvmt * thirdOpSpeed;
+        } else {
+            targ = mvmt * speed;
+        }
         rb.velocity = new Vector3(targ.x, rb.velocity.y, targ.z);
 
         // gravi 'y'
