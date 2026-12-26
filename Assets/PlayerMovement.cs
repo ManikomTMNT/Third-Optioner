@@ -24,6 +24,8 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Material normalSkybox;
     [SerializeField] private Material thirdOptionSkybox;
 
+    private PlayerSlasher slasher;
+
     private GameObject postproc;
 
     // Start is called before the first frame update
@@ -41,6 +43,8 @@ public class PlayerMovement : MonoBehaviour
 
         postproc = GameObject.FindGameObjectWithTag("MainPP");
         postproc.SetActive(false);
+
+        slasher = transform.Find("PlayerSlasher").GetComponent<PlayerSlasher>();
     }
 
     // Update is called once per frame
@@ -78,6 +82,12 @@ public class PlayerMovement : MonoBehaviour
             }
 
             RenderSettings.skybox = isThirdOptions ? thirdOptionSkybox : normalSkybox;
+        }
+
+
+        if (Input.GetButtonDown("Atk"))
+        {
+            slasher.Slash();
         }
     }
 

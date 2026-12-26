@@ -31,8 +31,8 @@ namespace WakaTime {
     private static bool _debug = true;
 
     private const string URL_PREFIX = "https://hackatime.hackclub.com/api/hackatime/v1/";
-    private const int HEARTBEAT_COOLDOWN = 90;
-    private const float MIN_HEARTBEAT_INTERVAL_SECONDS = 5f;
+    private const int HEARTBEAT_COOLDOWN = 120;
+    private const float MIN_HEARTBEAT_INTERVAL_SECONDS = 10f;
 
     private static readonly HttpClient _httpClient = new HttpClient(new HttpClientHandler {
       ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
