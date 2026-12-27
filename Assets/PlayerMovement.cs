@@ -24,6 +24,9 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Material normalSkybox;
     [SerializeField] private Material thirdOptionSkybox;
 
+    private float coyoteTime = 0.3f;
+    private float coyoteTimeCounter;
+
     private PlayerSlasher slasher;
 
     private GameObject postproc;
@@ -63,9 +66,18 @@ public class PlayerMovement : MonoBehaviour
 
         mvmt = cameraForward * Input.GetAxisRaw("Vertical") + cameraRight * Input.GetAxisRaw("Horizontal");
 
-        if (grounder.groundt && Input.GetButtonDown("Jump")) {
+        // coyote stuff
+        if (grounder.groundt) {
+            coyoteTimeCounter = coyoteTime;
+        } else {
+            coyoteTimeCounter -= Time.deltaTime;
+        }
+
+        if (coyoteTimeCounter > 0f && Input.GetButtonDown("Jump")) {
             rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
             rb.AddForce(Vector3.up * jmp, ForceMode.Impulse);
+
+            coyoteTimeCounter = 0f;
         }
 
         if (Input.GetButtonDown("ThirdOptionsTog")) {
@@ -84,6 +96,14 @@ public class PlayerMovement : MonoBehaviour
             RenderSettings.skybox = isThirdOptions ? thirdOptionSkybox : normalSkybox;
         }
 
+
+        anim.SetBool("groud", grounder.groundt);
+        
+        float vy = rb.velocity.y;
+
+        if (Mathf.Approximately(vy, 0f)) { vy = 0.01f; };
+
+        anim.SetFloat("vely", vy);
 
         if (Input.GetButtonDown("Atk"))
         {
