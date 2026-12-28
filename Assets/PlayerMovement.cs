@@ -162,4 +162,12 @@ public class PlayerMovement : MonoBehaviour
         }
 
     }
+
+    public void ZRestore(float z)
+    {
+        Vector3 v = transform.position;
+        v.y = z;
+        transform.position = v;
+        rb.velocity = new Vector3(0,0,0);
+    }
 }
