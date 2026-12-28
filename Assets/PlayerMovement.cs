@@ -30,6 +30,18 @@ public class PlayerMovement : MonoBehaviour
     private PlayerSlasher slasher;
 
     private GameObject postproc;
+    private GameObject postproc2;
+
+    bool canMove = true;
+
+    public void CanMove()
+    {
+        canMove = true;
+    }
+    public void NCanMove()
+    {
+        canMove = false;
+    }
 
     // Start is called before the first frame update
     void Start()
@@ -46,6 +58,9 @@ public class PlayerMovement : MonoBehaviour
 
         postproc = GameObject.FindGameObjectWithTag("MainPP");
         postproc.SetActive(false);
+
+        postproc2 = GameObject.FindGameObjectWithTag("PP2");
+        postproc2.SetActive(true);
 
         slasher = transform.Find("PlayerSlasher").GetComponent<PlayerSlasher>();
     }
@@ -66,6 +81,11 @@ public class PlayerMovement : MonoBehaviour
 
         mvmt = cameraForward * Input.GetAxisRaw("Vertical") + cameraRight * Input.GetAxisRaw("Horizontal");
 
+        if (!canMove)
+        {
+            mvmt = Vector2.zero;
+        }
+
         // coyote stuff
         if (grounder.groundt) {
             coyoteTimeCounter = coyoteTime;
@@ -73,24 +93,26 @@ public class PlayerMovement : MonoBehaviour
             coyoteTimeCounter -= Time.deltaTime;
         }
 
-        if (coyoteTimeCounter > 0f && Input.GetButtonDown("Jump")) {
+        if (coyoteTimeCounter > 0f && Input.GetButtonDown("Jump") && canMove) {
             rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
             rb.AddForce(Vector3.up * jmp, ForceMode.Impulse);
 
             coyoteTimeCounter = 0f;
         }
 
-        if (Input.GetButtonDown("ThirdOptionsTog")) {
+        if (Input.GetButtonDown("ThirdOptionsTog") && canMove) {
             isThirdOptions = !isThirdOptions;
 
             if (isThirdOptions) {
                 normalWorld.SetActive(false);
                 thirdOptionsWorld.SetActive(true);
                 postproc.SetActive(true);
+                postproc2.SetActive(false);
             } else {
                 normalWorld.SetActive(true);
                 thirdOptionsWorld.SetActive(false);
                 postproc.SetActive(false);
+                postproc2.SetActive(true);
             }
 
             RenderSettings.skybox = isThirdOptions ? thirdOptionSkybox : normalSkybox;
@@ -105,7 +127,7 @@ public class PlayerMovement : MonoBehaviour
 
         anim.SetFloat("vely", vy);
 
-        if (Input.GetButtonDown("Atk"))
+        if (Input.GetButtonDown("Atk") && canMove)
         {
             slasher.Slash();
         }
@@ -125,7 +147,7 @@ public class PlayerMovement : MonoBehaviour
 
         // rotato
 
-        if (mvmt != Vector3.zero) {
+        if (mvmt.sqrMagnitude > 0.02f   ) {
             anim.SetBool("walkg", true);
             Quaternion targetRotation = Quaternion.LookRotation(mvmt.normalized, Vector3.up);
             Quaternion nextRotation = Quaternion.RotateTowards(

@@ -19,10 +19,21 @@ public class PlayerSlasher : MonoBehaviour
         showbj.enabled = false;
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
+    void Update() {
+
+        if (slashy) {
+            BoxCollider box = GetComponent<BoxCollider>();
+
+            Vector3 worldCenter = transform.TransformPoint(box.center);
+            Vector3 worldHalfExtents = Vector3.Scale(box.size, transform.lossyScale) * 0.5f;
+            Collider[] objs = Physics.OverlapBox(worldCenter, worldHalfExtents, transform.rotation);
+
+            foreach (Collider obj in objs) {
+                if (obj.CompareTag("Enem")) {
+                    obj.GetComponent<BaseEnemy>().GetHit();
+                }
+            }
+        }
     }
 
     public void Slash() {
@@ -33,7 +44,7 @@ public class PlayerSlasher : MonoBehaviour
     }
 
     IEnumerator slsh() {
-        yield return new WaitForSeconds((9f/60f/2f));
+        yield return new WaitForSeconds((9f/60f/2f)); // 120fps?
         slashy = false;
         showbj.enabled = false;
     }
