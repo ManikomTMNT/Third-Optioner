@@ -6,7 +6,7 @@ public class PlayerMovement : MonoBehaviour
 {
     float speed = 13f;
     float thirdOpSpeed = 16f;
-    float jmp = 24f;
+    float jmp = 27f;
     float grav = 5f;
 
     Rigidbody rb;
@@ -147,7 +147,7 @@ public class PlayerMovement : MonoBehaviour
 
         // rotato
 
-        if (mvmt.sqrMagnitude > 0.02f   ) {
+        if (mvmt.sqrMagnitude > 0.06f   ) {
             anim.SetBool("walkg", true);
             Quaternion targetRotation = Quaternion.LookRotation(mvmt.normalized, Vector3.up);
             Quaternion nextRotation = Quaternion.RotateTowards(

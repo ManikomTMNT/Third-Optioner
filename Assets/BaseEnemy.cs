@@ -11,6 +11,10 @@ public class BaseEnemy : MonoBehaviour
     MeshRenderer meshy;
     Material[] ogMat;
 
+    float jumpHeightThreshold = 2f;
+    float jumpForce = 5f;
+    private Rigidbody rb;
+
     private NavMeshAgent agent;
     public float chaseRange = 15f;
     Transform targ;
@@ -22,6 +26,7 @@ public class BaseEnemy : MonoBehaviour
         ogMat = meshy.materials;
         agent = GetComponent<NavMeshAgent>();
         targ = GameObject.FindGameObjectWithTag("Player").transform;
+        rb = GetComponent<Rigidbody>();
     }
 
     // Update is called once per frame
@@ -37,6 +42,14 @@ public class BaseEnemy : MonoBehaviour
         {
             agent.ResetPath();
         }
+
+        if (targ.position.y > transform.position.y + jumpHeightThreshold)
+{
+        if (Mathf.Abs(rb.velocity.y) < 0.1f)
+        {
+            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        }
+    }
     }
 
     public void GetHit() {
