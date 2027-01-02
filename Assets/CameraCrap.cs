@@ -9,8 +9,8 @@ public class CameraCrap : MonoBehaviour
 
     float mouseSensitivity = 7f;
 
-    float minVerticalAngle = -20f;
-    float maxVerticalAngle = 80f;
+    float minVerticalAngle = -1f;
+    float maxVerticalAngle = 89f;
 
     float positionSmoothTime = 0.01f;
 

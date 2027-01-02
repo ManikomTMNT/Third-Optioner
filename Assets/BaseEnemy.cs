@@ -12,7 +12,7 @@ public class BaseEnemy : MonoBehaviour
     Material[] ogMat;
 
     float jumpHeightThreshold = 2f;
-    float jumpForce = 5f;
+    float jumpForce = 30f;
     private Rigidbody rb;
 
     private NavMeshAgent agent;
@@ -44,12 +44,12 @@ public class BaseEnemy : MonoBehaviour
         }
 
         if (targ.position.y > transform.position.y + jumpHeightThreshold)
-{
-        if (Mathf.Abs(rb.velocity.y) < 0.1f)
         {
-            rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            if (Mathf.Abs(rb.linearVelocity.y) < 0.3f)
+            {
+                rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+            }
         }
-    }
     }
 
     public void GetHit() {

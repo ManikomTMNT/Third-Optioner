@@ -94,8 +94,12 @@ public class PlayerMovement : MonoBehaviour
         }
 
         if (coyoteTimeCounter > 0f && Input.GetButtonDown("Jump") && canMove) {
-            rb.velocity = new Vector3(rb.velocity.x, 0f, rb.velocity.z);
-            rb.AddForce(Vector3.up * jmp, ForceMode.Impulse);
+            float f = jmp;
+            if (isThirdOptions) {
+                f = jmp * 1.3f;
+            }
+            rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+            rb.AddForce(Vector3.up * f, ForceMode.Impulse);
 
             coyoteTimeCounter = 0f;
         }
@@ -121,7 +125,7 @@ public class PlayerMovement : MonoBehaviour
 
         anim.SetBool("groud", grounder.groundt);
         
-        float vy = rb.velocity.y;
+        float vy = rb.linearVelocity.y;
 
         if (Mathf.Approximately(vy, 0f)) { vy = 0.01f; };
 
@@ -140,7 +144,7 @@ public class PlayerMovement : MonoBehaviour
         } else {
             targ = mvmt * speed;
         }
-        rb.velocity = new Vector3(targ.x, rb.velocity.y, targ.z);
+        rb.linearVelocity = new Vector3(targ.x, rb.linearVelocity.y, targ.z);
 
         // gravi 'y'
         rb.AddForce(Physics.gravity * grav, ForceMode.Acceleration);
@@ -168,6 +172,6 @@ public class PlayerMovement : MonoBehaviour
         Vector3 v = transform.position;
         v.y = z;
         transform.position = v;
-        rb.velocity = new Vector3(0,0,0);
+        rb.linearVelocity = new Vector3(0,0,0);
     }
 }

@@ -194,19 +194,15 @@ namespace WakaTime {
         }
       }
       catch (Exception ex) {
-        var rootMsg = ex.InnerException?.InnerException?.Message ?? ex.InnerException?.Message ?? ex.Message;
-        if (rootMsg.Contains("UNITYTLS_INTERNAL_ERROR")) {
-          var curlResult = await SendWithCurlFallbackAsync(url, heartbeatJSON);
-          if (!curlResult.ok) {
-            Debug.LogWarning($"<HackaTime> Network is unreachable ({curlResult.output}). Consider disabling completely if you're working offline");
-            return;
-          }
-          responseText = curlResult.output;
-        } else {
-          Debug.LogWarning($"<HackaTime> SSL/Network error: {rootMsg}");
+        var curlResult = await SendWithCurlFallbackAsync(url, heartbeatJSON);
+        if (!curlResult.ok) {
+          var rootMsg = ex.InnerException?.InnerException?.Message ?? ex.InnerException?.Message ?? ex.Message;
+          Debug.LogWarning($"<HackaTime> SSL/Network error ({rootMsg}) and curl fallback failed ({curlResult.output}).");
           return;
         }
+        responseText = curlResult.output;
       }
+
       finally {
         _lastHeartbeatCompletedAt = (float) DateTime.UtcNow.Subtract(new DateTime(1970, 1, 1)).TotalSeconds;
         _heartbeatRequestInFlight = false;
@@ -243,38 +239,68 @@ namespace WakaTime {
         SendHeartbeat(pf);
       }
     }
-
     private static async Task<(bool ok, string output)> SendWithCurlFallbackAsync(string url, string jsonBody) {
       try {
-        var psi = new ProcessStartInfo {
-          FileName = "curl",
-          RedirectStandardOutput = true,
-          RedirectStandardError = true,
-          UseShellExecute = false,
-          CreateNoWindow = true
-        };
-        psi.ArgumentList.Add("-sS");
-        psi.ArgumentList.Add("--max-time");
-        psi.ArgumentList.Add("10");
-        psi.ArgumentList.Add("-X");
-        psi.ArgumentList.Add("POST");
-        psi.ArgumentList.Add("-H");
-        psi.ArgumentList.Add("Content-Type: application/json");
-        psi.ArgumentList.Add("-d");
-        psi.ArgumentList.Add(jsonBody);
-        psi.ArgumentList.Add(url);
+#if UNITY_EDITOR_WIN
+        var opensslPath = @"C:\Program Files\Git\usr\bin\openssl.exe";
+        if (File.Exists(opensslPath)) {
+          var uri = new Uri(url);
+          var rawHttpRequest =
+            $"POST {uri.PathAndQuery} HTTP/1.0\r\n" +
+            $"Host: {uri.Host}\r\n" +
+            "Content-Type: application/json\r\n" +
+            $"Content-Length: {Encoding.UTF8.GetByteCount(jsonBody)}\r\n" +
+            "Connection: close\r\n\r\n" +
+            jsonBody;
 
-        using var proc = Process.Start(psi);
-        if (proc == null) return (false, "Failed to start curl");
 
-        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-        var stderrTask = proc.StandardError.ReadToEndAsync();
-        await Task.Run(() => proc.WaitForExit(12000));
+          var psi = new ProcessStartInfo {
+            FileName = opensslPath,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+          };
+          psi.ArgumentList.Add("s_client");
+          psi.ArgumentList.Add("-quiet");
+          psi.ArgumentList.Add("-connect");
+          psi.ArgumentList.Add($"{uri.Host}:443");
+          psi.ArgumentList.Add("-servername");
+          psi.ArgumentList.Add(uri.Host);
 
-        var stdout = await stdoutTask;
-        var stderr = await stderrTask;
+          using var proc = Process.Start(psi);
+          if (proc == null) return (false, "Failed to start openssl.exe");
 
-        return proc.ExitCode == 0 ? (true, stdout) : (false, string.IsNullOrWhiteSpace(stderr) ? stdout : stderr);
+          await proc.StandardInput.WriteAsync(rawHttpRequest);
+          proc.StandardInput.Close();
+
+          var stdoutTask = proc.StandardOutput.ReadToEndAsync();
+          var stderrTask = proc.StandardError.ReadToEndAsync();
+          await Task.Run(() => proc.WaitForExit(12000));
+
+          var stdout = await stdoutTask;
+          var stderr = await stderrTask;
+
+          var headerEnd = stdout.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+          if (headerEnd >= 0) {
+            var headers = stdout.Substring(0, headerEnd);
+            var body = stdout.Substring(headerEnd + 4).Trim();
+            var jsonStart = body.IndexOf('{');
+            var jsonEnd = body.LastIndexOf('}');
+            if (jsonStart >= 0 && jsonEnd >= jsonStart) {
+              body = body.Substring(jsonStart, jsonEnd - jsonStart + 1);
+            }
+            if (headers.StartsWith("HTTP/1.1 2") || headers.StartsWith("HTTP/1.0 2")) {
+              return (true, body);
+            }
+            return (false, $"{headers.Split('\n')[0].Trim()}: {body}");
+          }
+
+          return (false, string.IsNullOrWhiteSpace(stderr) ? stdout : stderr);
+        }
+#endif
+        return (false, "OpenSSL not found at C:\\Program Files\\Git\\usr\\bin\\openssl.exe");
       } catch (Exception ex) {
         return (false, ex.Message);
       }
